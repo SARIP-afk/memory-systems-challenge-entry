@@ -94,6 +94,15 @@ def alias_field(ev):
     return " ".join(parts)
 
 
+def _scope_list(v):
+    """A scope is a list, but tolerate a bare string: a string is iterable,
+    so iterating it would compare single characters against the query's
+    domains and wrongly exclude (or include) the event."""
+    if isinstance(v, str):
+        return [v]
+    return list(v or [])
+
+
 def eligible(ev, req):
     """PMB relevantBeliefs eligibility (RULES.txt 'Which events are evidence')."""
     if ev.get("owner") != req.get("user"):
@@ -111,10 +120,10 @@ def eligible(ev, req):
         return False
     if a.get("pinned"):
         return False
-    sc = a.get("scope") or []
+    sc = _scope_list(a.get("scope"))
     if "user:universal" in sc:
         return False
-    qs = req.get("scope") or []
+    qs = _scope_list(req.get("scope"))
     if qs and sc:
         qd = {s.split(":", 1)[1] if ":" in s else s for s in qs}
         ed = {s.split(":", 1)[1] if ":" in s else s for s in sc}
